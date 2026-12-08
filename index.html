@@ -44,6 +44,19 @@ input{font-family:inherit}
 .device.dark-sb .homebar{color:#fff}
 /* screens */
 .app{position:absolute;inset:0}
+/* demo notice */
+.demobar{position:absolute;top:0;left:0;right:0;height:30px;z-index:99;display:flex;align-items:center;
+  justify-content:center;gap:6px;background:var(--flame);color:#fff;font-size:10.5px;font-weight:500;
+  padding:0 10px;text-align:center;line-height:1}
+.demobar .ic{width:12px;height:12px;flex:none}
+.device.demo .statusbar{top:30px}
+.device.demo .app{top:30px}
+.dnote{display:flex;align-items:flex-start;gap:7px;font-size:11px;line-height:1.55;color:var(--muted);
+  background:var(--flame-soft);border:1px solid #F6D9CF;border-radius:14px;padding:9px 11px;margin-top:10px}
+.dnote .ic{width:14px;height:14px;flex:none;margin-top:1.5px;color:var(--flame)}
+.dnote.dark{background:#241F1B;border-color:#3A312A;color:#C0B4A9}
+.dnote.dark .ic{color:var(--flame-2)}
+.dnote.wrap{margin:0 18px 2px}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden;background:var(--cream)}
 .screen.dark{background:var(--ink);color:#fff}
 .screen.active{display:flex;animation:scrIn .24s ease both}
@@ -354,9 +367,11 @@ input{font-family:inherit}
 <symbol id="i-turn" viewBox="0 0 24 24"><path d="M7 20V9a4 4 0 0 1 4-4h6"/><path d="M14.5 2.5L17.5 5l-3 2.5"/></symbol>
 <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6h4.8a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h4.8"/></symbol>
 <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h3M11 7h9M4 12h9M17 12h3M4 17h5M13 17h7"/><circle cx="9" cy="7" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="11" cy="17" r="1.8"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11.2v5.6"/><circle cx="12" cy="7.8" r="1.15" fill="currentColor" stroke="none"/></symbol>
 </svg>
 
-<div class="device" id="device">
+<div class="device demo" id="device">
+  <div class="demobar"><svg class="ic"><use href="#i-info"/></svg><span>نسخة تجريبية للعرض · مفيش رحلات حقيقية ومفيش فلوس بتتحصل</span></div>
   <div class="statusbar">
     <span>9:41</span>
     <span class="sb-r">
@@ -443,6 +458,7 @@ input{font-family:inherit}
           <svg class="ic" style="width:16px;height:16px;color:#C6BDB2"><use href="#i-back"/></svg>
         </div>
       </div>
+      <div class="dnote wrap"><svg class="ic"><use href="#i-info"/></svg><span>عرض تجريبي: السعر محسوب على الطريق الحقيقي، لكن مفيش كابتن هيوصلك ومفيش دفع.</span></div>
       <div class="cta-wrap"><button class="btn wide" onclick="requestRide()"><span id="selCta">اطلب المشوار</span></button></div>
     </section>
 
@@ -462,6 +478,7 @@ input{font-family:inherit}
           <button class="rbtn" onclick="cancelSearch()"><svg class="ic"><use href="#i-x"/></svg></button>
         </div>
         <div class="pline" style="margin-top:15px"><i id="searchBar"></i></div>
+        <div class="dnote dark" style="margin-top:12px"><svg class="ic"><use href="#i-info"/></svg><span>محاكاة: مفيش كابتن حقيقي بيدور عليك، والشاشة دي بتكمل لوحدها للعرض.</span></div>
         <div style="display:flex;gap:8px;margin-top:14px" id="nearCaps"></div>
         <button class="btn ghost" style="margin-top:14px;border-color:#3B342E;color:#C9BFB4" onclick="cancelSearch()">إلغاء الطلب</button>
       </div>
@@ -544,6 +561,7 @@ input{font-family:inherit}
             <button class="wbtn" onclick="toast('تحويل رصيد لكابتن')"><svg class="ic"><use href="#i-share"/></svg> تحويل</button>
           </div>
         </div>
+        <div class="dnote"><svg class="ic"><use href="#i-info"/></svg><span>محفظة تجريبية: الأرقام والحركات للعرض بس، مفيش أي مبالغ بتتحصل أو بتتحول.</span></div>
         <div class="sec"><b>طرق الدفع</b><span>3 متاحة</span></div>
         <div class="card" style="padding:4px 15px">
           <div class="lrow"><div class="li"><svg class="ic"><use href="#i-wallet"/></svg></div><div class="lm"><b>كاش</b><span>الافتراضي لكل المشاوير</span></div><svg class="ic" style="width:16px;height:16px;color:var(--ok)"><use href="#i-check"/></svg></div>
@@ -1011,7 +1029,7 @@ function renderWallet(){
       <div style="font-size:13px;font-weight:600;color:${t.v>0?'var(--ok)':'var(--ink)'}"><span dir="ltr" style="unicode-bidi:isolate">${t.v>0?'+':''}${t.v}</span> ج</div>
     </div>`).join('');
 }
-function topUp(){ S.wallet += 100; renderWallet(); toast('تم شحن 100 ج من فودافون كاش'); }
+function topUp(){ S.wallet += 100; renderWallet(); toast('شحن تجريبي: 100 ج (مش فلوس حقيقية)'); }
 
 /* ---------- captain ---------- */
 let capT, capLeft = 15;
