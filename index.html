@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141210">
+<title>وصّلني — تطبيق المشاوير</title>
+<meta name="description" content="وصّلني: تطبيق مشاوير لمركز الصف والقرى — خريطة حقيقية، مسافة وسعر على الطرق الفعلية، متابعة الكابتن، ووضع كابتن.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23141210'/%3E%3Cpath d='M22 40V27a5 5 0 0 1 5-5h11' stroke='%23FF4D2D' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='42' cy='22' r='5' fill='%23FF4D2D'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+:root{
+  --ink:#141210;--ink-2:#3B3530;--muted:#8C837A;--cream:#FAF6F1;--surface:#fff;
+  --line:#EDE5DB;--flame:#FF4D2D;--flame-2:#FF7A3D;--flame-soft:#FFF0EA;
+  --teal:#0E7C86;--teal-soft:#E8F5F6;--gold:#F2A93B;--danger:#D93025;--ok:#1E9E63;
+  --shadow:0 14px 34px rgba(20,18,16,.10);
+}
+body{
+  font-family:'Readex Pro',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);
+  background:#0F0D0C;display:grid;place-items:center;min-height:100dvh;
+  background-image:radial-gradient(900px 520px at 50% -10%,#2a231e 0%,#0F0D0C 60%);
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input{font-family:inherit}
+.device{position:relative;width:390px;height:844px;max-height:96dvh;background:var(--cream);overflow:hidden;
+  border-radius:48px;box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 11px #17130f,0 0 0 12px #33291f}
+@media (max-width:560px){
+  body{display:block;background:var(--cream);background-image:none}
+  .device{width:100%;height:100dvh;max-height:none;border-radius:0;box-shadow:none}
+}
+/* status bar */
+.statusbar{position:absolute;top:0;left:0;right:0;height:46px;z-index:80;display:flex;direction:ltr;align-items:center;
+  justify-content:space-between;padding:0 24px;font-size:12.5px;font-weight:500;pointer-events:none;color:var(--ink)}
+.device.dark-sb .statusbar{color:#fff}
+.statusbar .sb-r{display:flex;align-items:center;gap:5px}
+.homebar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:126px;height:5px;border-radius:4px;
+  background:currentColor;opacity:.22;z-index:95;pointer-events:none;color:#141210}
+.device.dark-sb .homebar{color:#fff}
+/* screens */
+.app{position:absolute;inset:0}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden;background:var(--cream)}
+.screen.dark{background:var(--ink);color:#fff}
+.screen.active{display:flex;animation:scrIn .24s ease both}
+@keyframes scrIn{from{opacity:.4}to{opacity:1}}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 18px 120px}
+.scroll::-webkit-scrollbar{width:0}
+/* header */
+.hdr{padding:56px 18px 6px;display:flex;align-items:center;gap:12px}
+.hdr .hi{flex:1;min-width:0}
+.hdr .hi span{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
+.hdr .hi b{display:block;font-size:19px;font-weight:600;margin-top:1px}
+.hdr .rnd{width:40px;height:40px;border-radius:14px;background:var(--surface);border:1px solid var(--line);
+  display:grid;place-items:center;flex:none;color:var(--ink)}
+.hdr .rnd svg{width:19px;height:19px}
+.hdr .who{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;
+  font-size:13px;font-weight:600;flex:none}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px}
+.sec b{font-size:14.5px;font-weight:600}
+.sec span{font-size:11.5px;color:var(--muted)}
+/* map card */
+.mapcard{position:relative;border-radius:26px;overflow:hidden;background:#E8E4DD;border:1px solid var(--line);
+  box-shadow:0 18px 40px rgba(20,18,16,.10);isolation:isolate}
+.mapcard .map{position:absolute;inset:0;z-index:0}
+.screen > .map{position:absolute;inset:0;z-index:0;background:#E8E4DD}
+.mapcard.tall{height:272px}
+.mapcard.mid{height:186px}
+.mapcard.full{position:absolute;inset:0;border-radius:0;border:0;box-shadow:none}
+.leaflet-container{font-family:inherit;background:#E8E4DD}
+.leaflet-control-attribution{font-size:9px!important;background:rgba(255,255,255,.8)!important;padding:1px 5px!important;
+  border-radius:6px 0 0 0;color:#6b6459!important}
+.leaflet-control-zoom{display:none}
+.pin-me{width:18px;height:18px;border-radius:50%;background:#2F6BFF;border:3px solid #fff;
+  box-shadow:0 0 0 7px rgba(47,107,255,.16),0 4px 10px rgba(0,0,0,.22)}
+.pin-dest{width:22px;height:22px;border-radius:50%;background:var(--flame);border:3px solid #fff;
+  box-shadow:0 0 0 7px rgba(255,77,45,.16),0 4px 10px rgba(0,0,0,.22)}
+.pin-car{width:42px;height:42px;border-radius:15px;background:var(--ink);color:#fff;display:grid;place-items:center;
+  box-shadow:0 10px 22px rgba(20,18,16,.34);border:2px solid #fff}
+.pin-car svg{width:21px;height:21px}
+.pin-car.cap{background:var(--flame)}
+/* fields on map */
+.fields{position:absolute;top:12px;left:12px;right:12px;z-index:5;display:flex;flex-direction:column;gap:8px}
+.fld{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.97);border-radius:16px;padding:11px 13px;
+  box-shadow:0 8px 22px rgba(20,18,16,.14);width:100%;text-align:right}
+.fld .d{width:9px;height:9px;border-radius:50%;flex:none}
+.fld .d.a{background:#2F6BFF;box-shadow:0 0 0 4px rgba(47,107,255,.15)}
+.fld .d.b{background:var(--flame);box-shadow:0 0 0 4px rgba(255,77,45,.15)}
+.fld .t{flex:1;min-width:0}
+.fld .t b{display:block;font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fld .t span{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+.fld .t.ph b{color:#A9A199;font-weight:400}
+.fld .x{width:30px;height:30px;border-radius:10px;background:#F4EFE8;display:grid;place-items:center;flex:none;color:var(--ink-2)}
+.fld .x svg{width:15px;height:15px}
+.fab{position:absolute;left:12px;bottom:12px;z-index:5;width:40px;height:40px;border-radius:14px;background:#fff;
+  box-shadow:0 8px 20px rgba(20,18,16,.16);display:grid;place-items:center;color:var(--ink)}
+.fab svg{width:18px;height:18px}
+/* buttons */
+.btn{height:54px;width:100%;border-radius:16px;color:#fff;font-size:15.5px;font-weight:600;display:flex;
+  align-items:center;justify-content:center;gap:9px;background:var(--flame);box-shadow:0 12px 26px rgba(255,77,45,.32);
+  transition:transform .12s}
+.btn:active{transform:scale(.985)}
+.btn svg{width:19px;height:19px}
+.btn.ink{background:var(--ink);box-shadow:0 12px 26px rgba(20,18,16,.26)}
+.btn.soft{background:#F2ECE4;color:var(--ink);box-shadow:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.btn.sm{height:46px;border-radius:14px;font-size:14px}
+.btn.wide{height:58px;border-radius:18px;font-size:16.5px}
+.cta-wrap{padding:12px 18px calc(16px + env(safe-area-inset-bottom));background:var(--cream);
+  border-top:1px solid var(--line);position:relative;z-index:6}
+.cta-wrap.dark{background:var(--ink);border-top-color:#2A2420}
+/* ride type cards */
+.hcards{display:flex;gap:10px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.hcards::-webkit-scrollbar{display:none}
+.vcard{flex:none;width:132px;background:var(--surface);border:1.5px solid var(--line);border-radius:22px;padding:12px;
+  text-align:right;transition:.18s;position:relative}
+.vcard.on{border-color:var(--ink);background:var(--ink);color:#fff;box-shadow:0 14px 28px rgba(20,18,16,.24)}
+.vcard .vic{width:44px;height:44px;border-radius:14px;background:var(--cream);display:grid;place-items:center;color:var(--ink)}
+.vcard.on .vic{background:rgba(255,255,255,.14);color:#fff}
+.vcard .vic svg{width:24px;height:24px}
+.vcard b{display:block;font-size:14px;font-weight:600;margin-top:10px}
+.vcard .p{display:flex;align-items:baseline;gap:3px;margin-top:4px}
+.vcard .p b{font-size:16px;font-weight:600;margin:0}
+.vcard .p span{font-size:10.5px;opacity:.6}
+.vcard .eta{font-size:10.5px;color:var(--muted);margin-top:3px}
+.vcard.on .eta{color:rgba(255,255,255,.7)}
+/* list rows */
+.vrow{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1.5px solid var(--line);border-radius:20px;
+  background:var(--surface);width:100%;text-align:right;transition:.16s}
+.vrow + .vrow{margin-top:9px}
+.vrow.on{border-color:var(--flame);background:var(--flame-soft);box-shadow:0 10px 24px rgba(255,77,45,.14)}
+.vrow .vic{width:48px;height:48px;border-radius:15px;background:var(--cream);display:grid;place-items:center;flex:none}
+.vrow .vic svg{width:26px;height:26px}
+.vrow .vm{flex:1;min-width:0}
+.vrow .vm b{display:block;font-size:14.5px;font-weight:600}
+.vrow .vm span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.vrow .vp{text-align:left;flex:none}
+.vrow .vp b{display:block;font-size:16px;font-weight:600}
+.vrow .vp span{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+.tick{width:20px;height:20px;border-radius:50%;border:1.5px solid #DCD3C8;display:grid;place-items:center;flex:none;color:#fff}
+.vrow.on .tick{background:var(--flame);border-color:var(--flame)}
+.tick svg{width:12px;height:12px}
+/* chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 14px;border-radius:100px;background:var(--surface);border:1px solid var(--line);
+  font-size:12px;font-weight:500;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip svg{width:14px;height:14px}
+/* place tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px;text-align:right;
+  display:flex;flex-direction:column;gap:8px}
+.tile .ti{width:34px;height:34px;border-radius:11px;background:var(--cream);display:grid;place-items:center;color:var(--ink-2)}
+.tile .ti svg{width:17px;height:17px}
+.tile b{display:block;font-size:12.5px;font-weight:600;line-height:1.35}
+.tile span{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+/* search field */
+.search{display:flex;align-items:center;gap:10px;height:50px;border-radius:16px;background:var(--surface);
+  border:1px solid var(--line);padding:0 14px}
+.search svg{width:18px;height:18px;color:var(--muted);flex:none}
+.search input{border:0;background:none;outline:none;flex:1;font-size:14px;font-weight:400;color:var(--ink)}
+.search input::placeholder{color:#A9A199}
+/* place list */
+.plist{display:flex;flex-direction:column}
+.prow{display:flex;align-items:center;gap:12px;padding:12px 2px;width:100%;text-align:right}
+.prow + .prow{border-top:1px solid var(--line)}
+.prow .pi{width:38px;height:38px;border-radius:13px;background:var(--cream);display:grid;place-items:center;flex:none;color:var(--ink-2)}
+.prow .pi svg{width:17px;height:17px}
+.prow .pm{flex:1;min-width:0}
+.prow .pm b{display:block;font-size:13.5px;font-weight:500}
+.prow .pm span{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.prow .pd{font-size:11px;color:var(--muted);flex:none}
+/* tab bar */
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:82px;z-index:60;display:none;align-items:flex-start;
+  padding:10px 12px 0;background:rgba(250,246,241,.96);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border-top:1px solid var(--line)}
+.tabbar.on{display:flex}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;color:#A29A91;font-size:10px;font-weight:400}
+.tab svg{width:22px;height:22px}
+.tab.on{color:var(--ink)}
+.tab.on svg{stroke-width:2.2}
+.tab.on .tl{font-weight:600}
+/* searching */
+.rings{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:300px;height:300px;z-index:3;
+  display:grid;place-items:center;pointer-events:none}
+.rings i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,.16);animation:ring 3s ease-out infinite}
+.rings i:nth-child(2){animation-delay:1s}
+.rings i:nth-child(3){animation-delay:2s}
+@keyframes ring{0%{transform:scale(.28);opacity:.85}100%{transform:scale(1);opacity:0}}
+.rings .core{width:76px;height:76px;border-radius:50%;background:var(--flame);display:grid;place-items:center;
+  box-shadow:0 0 0 12px rgba(255,77,45,.16),0 18px 40px rgba(255,77,45,.4)}
+.rings .core svg{width:32px;height:32px}
+.darksheet{background:#1D1915;border-radius:28px 28px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));
+  position:relative;z-index:6;box-shadow:0 -20px 50px rgba(0,0,0,.4)}
+.darksheet .grab{background:#3B342E}
+.grab{width:44px;height:5px;border-radius:4px;background:#E4DCD2;margin:0 auto 14px}
+.pline{height:4px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+.pline i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--flame-2),var(--flame));transition:width .35s linear}
+/* driver card */
+.dcard{background:#1D1915;border-radius:26px;padding:16px;color:#fff;box-shadow:0 -20px 50px rgba(0,0,0,.4);
+  position:relative;z-index:6}
+.avatar{width:50px;height:50px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;font-size:16px;
+  color:#fff;background:linear-gradient(135deg,#4B423A,#2A2420);border:1.5px solid rgba(255,255,255,.14)}
+.avatar.f{background:linear-gradient(135deg,var(--flame-2),var(--flame));border-color:rgba(255,255,255,.2)}
+.rbtn{width:44px;height:44px;border-radius:15px;background:rgba(255,255,255,.1);display:grid;place-items:center;color:#fff;flex:none}
+.rbtn svg{width:19px;height:19px}
+.plate{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:7px;background:rgba(255,255,255,.1);
+  font-size:10.5px;font-weight:500;letter-spacing:.5px}
+.pin{display:flex;gap:5px}
+.pin span{width:26px;height:30px;border-radius:8px;background:rgba(255,255,255,.1);display:grid;place-items:center;
+  font-weight:600;font-size:13px}
+.hr{height:1px;background:rgba(255,255,255,.1);margin:13px 0}
+.hr.l{background:var(--line)}
+/* stars */
+.stars{display:flex;gap:6px;justify-content:center;margin:6px 0}
+.stars button{color:#DED5C9;transition:.15s}
+.stars button svg{width:32px;height:32px}
+.stars button.on{color:var(--gold)}
+.stars button.on svg{fill:var(--gold)}
+/* cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:15px}
+.card + .card{margin-top:10px}
+.lrow{display:flex;align-items:center;gap:12px;padding:13px 0;width:100%;text-align:right}
+.lrow + .lrow{border-top:1px solid var(--line)}
+.lrow .li{width:36px;height:36px;border-radius:12px;background:var(--cream);display:grid;place-items:center;flex:none;color:var(--ink-2)}
+.lrow .li svg{width:17px;height:17px}
+.lrow .lm{flex:1;min-width:0}
+.lrow .lm b{display:block;font-size:13.5px;font-weight:500}
+.lrow .lm span{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.lrow .lc{color:#C6BDB2;flex:none}
+.lrow .lc svg{width:16px;height:16px}
+/* trip history */
+.trip{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px}
+.trip + .trip{margin-top:9px}
+.trip .tt{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.trip .tt .d{font-size:10.5px;color:var(--muted)}
+.trip .tl{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500}
+.trip .tl .dd{width:7px;height:7px;border-radius:50%;flex:none}
+.trip .tl .ar{color:#CFC6BB;font-weight:400}
+.trip .tf{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+.trip .tf .vi{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.trip .tf .vi svg{width:15px;height:15px}
+.trip .tf b{font-size:15px;font-weight:600}
+.badge{font-size:10px;font-weight:500;padding:3px 8px;border-radius:7px;background:var(--teal-soft);color:var(--teal)}
+.badge.c{background:#FCECEA;color:#C33B2E}
+/* wallet */
+.wcard{position:relative;border-radius:26px;padding:18px;background:var(--ink);color:#fff;overflow:hidden;
+  box-shadow:0 20px 40px rgba(20,18,16,.28)}
+.wcard:after{content:"";position:absolute;width:210px;height:210px;border-radius:50%;left:-70px;top:-100px;
+  background:radial-gradient(circle,rgba(255,77,45,.55),rgba(255,77,45,0) 68%)}
+.wcard .lbl{font-size:11.5px;opacity:.62;position:relative}
+.wcard .amt{font-size:32px;font-weight:600;margin-top:2px;position:relative;letter-spacing:-.5px}
+.wcard .amt small{font-size:14px;font-weight:400;opacity:.7;margin-inline-start:5px}
+.wcard .row{display:flex;gap:8px;margin-top:16px;position:relative}
+.wbtn{flex:1;height:40px;border-radius:13px;background:rgba(255,255,255,.1);color:#fff;font-size:12px;font-weight:500;
+  display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(255,255,255,.12)}
+.wbtn.hi{background:var(--flame);border-color:var(--flame);box-shadow:0 8px 18px rgba(255,77,45,.3)}
+.wbtn svg{width:15px;height:15px}
+/* captain */
+.capbar{position:absolute;top:52px;left:14px;right:14px;z-index:7;display:flex;align-items:center;gap:9px}
+.cappill{background:rgba(29,25,21,.94);color:#fff;border-radius:16px;padding:10px 14px;display:flex;align-items:center;
+  gap:8px;font-size:12px;font-weight:500;box-shadow:0 12px 26px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1)}
+.cappill .live{width:7px;height:7px;border-radius:50%;background:#3DDC97;box-shadow:0 0 0 4px rgba(61,220,151,.2)}
+.nav{position:absolute;top:52px;left:14px;right:14px;z-index:7;background:rgba(29,25,21,.96);color:#fff;border-radius:20px;
+  padding:13px 15px;display:flex;align-items:center;gap:12px;box-shadow:0 16px 34px rgba(0,0,0,.4);
+  border:1px solid rgba(255,255,255,.1)}
+.nav .t{width:40px;height:40px;border-radius:13px;background:var(--flame);display:grid;place-items:center;flex:none}
+.nav .t svg{width:21px;height:21px}
+.nav b{display:block;font-size:15px;font-weight:600}
+.nav span{display:block;font-size:11px;opacity:.62;margin-top:2px}
+.count{position:relative;width:62px;height:62px;display:grid;place-items:center;flex:none}
+.count svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.count b{font-size:18px;font-weight:600;position:relative}
+.stats{display:flex;gap:8px}
+.stat{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:10px;
+  text-align:center}
+.stat b{display:block;font-size:15px;font-weight:600}
+.stat span{display:block;font-size:10px;opacity:.55;margin-top:2px}
+.earn{background:linear-gradient(135deg,#1F3B2E,#12241C);border:1px solid rgba(61,220,151,.2);border-radius:18px;
+  padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+.earn b{font-size:22px;font-weight:600;color:#3DDC97}
+.earn span{font-size:11px;opacity:.6}
+/* overlay */
+.overlay{position:absolute;inset:0;z-index:75;display:none;align-items:flex-end;background:rgba(15,13,12,.5);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.overlay.on{display:flex;animation:scrIn .18s ease}
+.overlay .osheet{background:var(--cream);border-radius:28px;margin:0 10px 10px;width:calc(100% - 20px);
+  padding:20px 18px calc(18px + env(safe-area-inset-bottom));animation:sheetUp .4s cubic-bezier(.22,1,.36,1)}
+@keyframes sheetUp{from{transform:translateY(50px);opacity:.6}to{transform:none;opacity:1}}
+.toast{position:absolute;left:50%;bottom:104px;transform:translate(-50%,14px);z-index:96;background:var(--ink);color:#fff;
+  font-size:12px;padding:10px 16px;border-radius:13px;opacity:0;pointer-events:none;transition:.24s;white-space:nowrap;
+  box-shadow:0 12px 28px rgba(0,0,0,.3)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.switch{width:44px;height:26px;border-radius:20px;background:#E2DAD0;position:relative;flex:none;transition:.2s}
+.switch i{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;
+  box-shadow:0 2px 5px rgba(0,0,0,.2)}
+.switch.on{background:var(--flame)}
+.switch.on i{right:21px}
+.dots-line{display:flex;flex-direction:column;align-items:center;gap:2px;width:10px}
+.dots-line .a{width:8px;height:8px;border-radius:50%;background:#2F6BFF}
+.dots-line .b{width:8px;height:8px;border-radius:50%;background:var(--flame)}
+.dots-line .l{width:1.5px;height:16px;background:repeating-linear-gradient(180deg,#D8CFC4 0 3px,transparent 3px 6px)}
+.h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.2px}
+.h2{font-size:15.5px;font-weight:600;margin:0}
+.h3{font-size:13px;font-weight:500;margin:0}
+.muted{color:var(--muted);font-size:11.5px;margin:0}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 1.8"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3.2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.6" r="1.2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-3.6 3.4-5.6 7.5-5.6s7.5 2 7.5 5.6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-3.6-3.6"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5.2-7 11-7 11s-7-5.8-7-11a7 7 0 0 1 14 0z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8z"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M7 3.5h2.6l1.4 3.6-1.9 1.4a11 11 0 0 0 4.4 4.4l1.4-1.9 3.6 1.4V15a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 5 5.7 2 2 0 0 1 7 3.5z"/></symbol>
+<symbol id="i-msg" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-4 2.5 1.2-4A7.5 7.5 0 1 1 20 11.5z"/></symbol>
+<symbol id="i-nav" viewBox="0 0 24 24"><path d="M3.5 11 20.5 4l-7 17-2.2-7z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L20 6.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 16V11a6 6 0 0 0-12 0v5l-2 3h16z"/><path d="M10 22h4"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3.2"/><path d="M2.5 10h19"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="4" rx="1.5"/><path d="M5.5 12.5V20h13v-7.5"/><path d="M12 8.5V20"/><path d="M12 8.5C10 4.5 6 5.2 6 8.5zM12 8.5c2-4 6-3.3 6 0z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7.5 2.8v5.9c0 4.6-3.2 7.4-7.5 8.3-4.3-.9-7.5-3.7-7.5-8.3V6.3z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.6 2.6 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v6"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H14"/><path d="M10 12h10"/><path d="M17 9l3 3-3 3"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5z"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="17" cy="6.5" r="2.4"/><circle cx="17" cy="17.5" r="2.4"/><path d="M8.2 11l6.6-3.3M8.2 13l6.6 3.3"/></symbol>
+<symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16.5V14l1.8-4.2A2 2 0 0 1 7.6 8.5h8.8a2 2 0 0 1 1.8 1.3L20 14v2.5"/><path d="M4 14h16"/><circle cx="7.5" cy="17.6" r="1.8"/><circle cx="16.5" cy="17.6" r="1.8"/></symbol>
+<symbol id="i-moto" viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3"/><circle cx="18.5" cy="16.5" r="3"/><path d="M5.5 16.5l4-6h5l4 6"/><path d="M9.5 10.5h4"/><path d="M14 6h3.5"/></symbol>
+<symbol id="i-tuktuk" viewBox="0 0 24 24"><path d="M4 16.5V10a3 3 0 0 1 3-3h5v9.5"/><path d="M12 7h4l3.5 4.5v5"/><path d="M4 12h8"/><circle cx="7" cy="18" r="1.7"/><circle cx="16" cy="18" r="1.7"/></symbol>
+<symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></symbol>
+<symbol id="i-hospital" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M12 9v6M9 12h6"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9.5" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/><path d="M3 4h2l2.2 10h11L20 7H6"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 10.5 4a6.4 6.4 0 0 0 9.5 10.5z"/></symbol>
+<symbol id="i-train" viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="13" rx="3"/><path d="M6 10.5h12"/><path d="M9 20l-1.5 2M15 20l1.5 2"/><circle cx="9.5" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="14" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-bank" viewBox="0 0 24 24"><path d="M3.5 20h17"/><path d="M5.5 20V10L12 5.5 18.5 10v10"/><path d="M9.5 20v-5h5v5"/></symbol>
+<symbol id="i-gym" viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></symbol>
+<symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M9 7.5V5.5h6v2"/></symbol>
+<symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M7.2 6.5a7.5 7.5 0 1 0 9.6 0"/></symbol>
+<symbol id="i-turn" viewBox="0 0 24 24"><path d="M7 20V9a4 4 0 0 1 4-4h6"/><path d="M14.5 2.5L17.5 5l-3 2.5"/></symbol>
+<symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.2 6h4.8a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h4.8"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h3M11 7h9M4 12h9M17 12h3M4 17h5M13 17h7"/><circle cx="9" cy="7" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="11" cy="17" r="1.8"/></symbol>
+</svg>
+
+<div class="device" id="device">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="sb-r">
+      <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" stroke="none"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1" opacity=".35"/></svg>
+      <svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.2 4.2a9.5 9.5 0 0 1 13.6 0"/><path d="M3.8 7a6 6 0 0 1 8.4 0"/><circle cx="8" cy="9.6" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <svg width="24" height="11" viewBox="0 0 24 11" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="0.6" y="0.6" width="19" height="9.8" rx="3"/><rect x="2.4" y="2.4" width="13" height="6.2" rx="1.8" fill="currentColor" stroke="none"/><path d="M21.5 4v3" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+  <div class="app">
+    <!-- HOME -->
+    <section class="screen active" id="scr-home">
+      <div class="hdr">
+        <div class="who">م</div>
+        <div class="hi"><span>مساء الخير</span><b>محمد سعد</b></div>
+        <button class="rnd" onclick="toast('مفيش إشعارات جديدة')"><svg class="ic"><use href="#i-bell"/></svg></button>
+      </div>
+      <div class="scroll" style="padding-top:6px">
+        <div class="mapcard tall">
+          <div class="map" id="map-home"></div>
+          <div class="fields">
+            <button class="fld" onclick="openPlaces('from')">
+              <span class="d a"></span>
+              <span class="t"><b id="hFrom">سوق الصف الحضاري</b><span>موقع الاستلام</span></span>
+              <span class="x"><svg class="ic" style="width:14px;height:14px"><use href="#i-crosshair"/></svg></span>
+            </button>
+            <button class="fld" onclick="openPlaces('to')">
+              <span class="d b"></span>
+              <span class="t ph"><b>رايح فين؟</b><span>اكتب المكان اللي رايح له</span></span>
+              <span class="x"><svg class="ic" style="width:14px;height:14px"><use href="#i-search"/></svg></span>
+            </button>
+          </div>
+          <button class="fab" onclick="toast('اتظبطت على موقعك')"><svg class="ic" style="width:17px;height:17px"><use href="#i-crosshair"/></svg></button>
+        </div>
+        <div class="sec"><b>اختار مشوارك</b><span>السعر حسب المسافة</span></div>
+        <div class="hcards" id="homeTypes"></div>
+        <div class="sec"><b>الأماكن اللي بتروحها</b><span onclick="openPlaces('to')">الكل</span></div>
+        <div class="tiles" id="homeTiles"></div>
+      </div>
+    </section>
+
+    <!-- PLACES -->
+    <section class="screen" id="scr-places">
+      <div class="hdr">
+        <button class="rnd" onclick="go('home')"><svg class="ic"><use href="#i-back"/></svg></button>
+        <div class="hi"><b style="font-size:16px" id="plTitle">رايح فين؟</b><span>مركز الصف والقرى</span></div>
+      </div>
+      <div style="padding:8px 18px 0">
+        <div class="search">
+          <svg class="ic"><use href="#i-search"/></svg>
+          <input id="plInput" placeholder="دور على مكان أو قرية" oninput="renderPlaces()">
+        </div>
+        <div class="chips" id="plChips" style="margin-top:10px"></div>
+      </div>
+      <div class="scroll" style="padding-top:6px"><div class="plist" id="plList"></div></div>
+    </section>
+
+    <!-- SELECT -->
+    <section class="screen" id="scr-select">
+      <div class="hdr" style="padding-bottom:2px">
+        <button class="rnd" onclick="go('home')"><svg class="ic"><use href="#i-back"/></svg></button>
+        <div class="hi"><b style="font-size:16px">اختار مشوارك</b><span id="selSub">جوه الصف</span></div>
+      </div>
+      <div class="scroll" style="padding-top:4px">
+        <div class="mapcard mid"><div class="map" id="map-select"></div></div>
+        <div class="card" style="margin-top:12px">
+          <div class="row" style="gap:11px">
+            <div class="dots-line"><span class="a"></span><span class="l"></span><span class="b"></span></div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px;font-weight:500" id="selFrom">—</div>
+              <div style="height:11px"></div>
+              <div style="font-size:13px;font-weight:500" id="selTo">—</div>
+            </div>
+            <div style="text-align:left;flex:none">
+              <b style="font-size:13.5px" id="selKm">—</b>
+              <div class="muted" id="selMin">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="sec"><b>نوع العربية</b><span id="selAvail">4 متاحين</span></div>
+        <div id="selTypes"></div>
+        <div class="card" style="margin-top:12px;display:flex;align-items:center;gap:12px">
+          <div style="width:38px;height:38px;border-radius:12px;background:var(--cream);display:grid;place-items:center;flex:none"><svg class="ic" style="width:18px;height:18px"><use href="#i-card"/></svg></div>
+          <div style="flex:1"><b style="font-size:13.5px;font-weight:500">الدفع كاش</b><div class="muted">تدفع للكابتن في آخر المشوار</div></div>
+          <svg class="ic" style="width:16px;height:16px;color:#C6BDB2"><use href="#i-back"/></svg>
+        </div>
+      </div>
+      <div class="cta-wrap"><button class="btn wide" onclick="requestRide()"><span id="selCta">اطلب المشوار</span></button></div>
+    </section>
+
+    <!-- SEARCHING -->
+    <section class="screen dark" id="scr-search">
+      <div class="map" id="map-search" style="opacity:.82"></div>
+      <div class="rings"><i></i><i></i><i></i><div class="core"><svg class="ic" style="width:30px;height:30px"><use href="#i-nav"/></svg></div></div>
+      <div class="capbar" style="top:56px"><div class="cappill"><span class="live"></span> بنحسب أقرب كابتن ليك</div></div>
+      <div style="flex:1"></div>
+      <div class="darksheet">
+        <div class="grab"></div>
+        <div class="between">
+          <div>
+            <b style="font-size:17px;font-weight:600">بندور على كابتن</b>
+            <div style="font-size:11.5px;color:#9A8F85;margin-top:3px" id="searchSub">توك توك · 27 ج</div>
+          </div>
+          <button class="rbtn" onclick="cancelSearch()"><svg class="ic"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="pline" style="margin-top:15px"><i id="searchBar"></i></div>
+        <div style="display:flex;gap:8px;margin-top:14px" id="nearCaps"></div>
+        <button class="btn ghost" style="margin-top:14px;border-color:#3B342E;color:#C9BFB4" onclick="cancelSearch()">إلغاء الطلب</button>
+      </div>
+    </section>
+
+    <!-- TRIP -->
+    <section class="screen" id="scr-trip">
+      <div class="map" id="map-trip"></div>
+      <div class="capbar"><div class="cappill"><span class="live"></span><span id="tripEta">الكابتن جاي في 3 دقايق</span></div></div>
+      <div style="flex:1"></div>
+      <div class="dcard" style="border-radius:26px 26px 0 0">
+        <div class="row">
+          <div class="avatar f" id="drvAv">أح</div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:6px">
+              <b style="font-size:15px;font-weight:600" id="drvName">أحمد شعبان</b>
+              <span style="display:inline-flex;align-items:center;gap:2px;font-size:11px;color:#F2A93B">
+                <svg class="ic" style="width:12px;height:12px;fill:#F2A93B;stroke:#F2A93B"><use href="#i-star"/></svg>4.9
+              </span>
+            </div>
+            <div style="display:flex;align-items:center;gap:7px;margin-top:4px">
+              <span class="plate" id="drvPlate">٢٧٤٥ · ص ع</span>
+              <span style="font-size:11px;color:#9A8F85" id="drvCar">توك توك أحمر</span>
+            </div>
+          </div>
+          <button class="rbtn" onclick="toast('بيتم الاتصال بالكابتن')"><svg class="ic"><use href="#i-phone"/></svg></button>
+          <button class="rbtn" onclick="toast('افتح الشات مع الكابتن')"><svg class="ic"><use href="#i-msg"/></svg></button>
+        </div>
+        <div class="hr"></div>
+        <div class="between">
+          <div>
+            <div style="font-size:11px;color:#9A8F85">كود الصعود</div>
+            <div class="pin" style="margin-top:5px" id="tripPin"><span>4</span><span>7</span><span>1</span><span>9</span></div>
+          </div>
+          <div style="text-align:left">
+            <div style="font-size:11px;color:#9A8F85">السعر</div>
+            <b style="font-size:22px;font-weight:600" id="tripPrice">27 ج</b>
+          </div>
+        </div>
+        <div class="row" style="gap:8px;margin-top:14px">
+          <button class="btn ghost sm" style="flex:1;border-color:#3B342E;color:#C9BFB4" onclick="toast('تم مشاركة تفاصيل المشوار')"><svg class="ic" style="width:16px;height:16px"><use href="#i-share"/></svg> مشاركة</button>
+          <button class="btn sm" style="flex:1.4" onclick="finishTrip()">وصلت بالسلامة</button>
+        </div>
+      </div>
+    </section>
+    <!-- HISTORY -->
+    <section class="screen" id="scr-history">
+      <div class="hdr">
+        <div class="hi"><span>آخر ٣٠ يوم</span><b>مشاويري</b></div>
+        <button class="rnd" onclick="toast('فلتر التاريخ')"><svg class="ic"><use href="#i-settings"/></svg></button>
+      </div>
+      <div class="scroll" style="padding-top:8px">
+        <div class="card" style="display:flex;gap:10px;padding:14px">
+          <div style="flex:1;text-align:center"><b style="font-size:17px;font-weight:600" id="stTrips">34</b><div class="muted">مشوار</div></div>
+          <div style="width:1px;background:var(--line)"></div>
+          <div style="flex:1;text-align:center"><b style="font-size:17px;font-weight:600">312 ج</b><div class="muted">إجمالي الشهر</div></div>
+          <div style="width:1px;background:var(--line)"></div>
+          <div style="flex:1;text-align:center"><b style="font-size:17px;font-weight:600">4.8</b><div class="muted">تقييمك</div></div>
+        </div>
+        <div class="chips" style="margin-top:12px">
+          <button class="chip on">الكل</button><button class="chip">مكتمل</button><button class="chip">ملغي</button><button class="chip">مجدول</button>
+        </div>
+        <div class="sec"><b>سجل المشاوير</b><span id="histCount"></span></div>
+        <div id="histList"></div>
+      </div>
+    </section>
+
+    <!-- WALLET -->
+    <section class="screen" id="scr-wallet">
+      <div class="hdr">
+        <div class="hi"><span>رصيدك وطرق الدفع</span><b>المحفظة</b></div>
+        <button class="rnd" onclick="toast('كود الخصم')"><svg class="ic"><use href="#i-gift"/></svg></button>
+      </div>
+      <div class="scroll" style="padding-top:8px">
+        <div class="wcard">
+          <div class="lbl">رصيد المحفظة</div>
+          <div class="amt"><span id="walletAmt">345</span><small>ج</small></div>
+          <div class="row">
+            <button class="wbtn hi" onclick="topUp()"><svg class="ic"><use href="#i-plus"/></svg> شحن الرصيد</button>
+            <button class="wbtn" onclick="toast('تحويل رصيد لكابتن')"><svg class="ic"><use href="#i-share"/></svg> تحويل</button>
+          </div>
+        </div>
+        <div class="sec"><b>طرق الدفع</b><span>3 متاحة</span></div>
+        <div class="card" style="padding:4px 15px">
+          <div class="lrow"><div class="li"><svg class="ic"><use href="#i-wallet"/></svg></div><div class="lm"><b>كاش</b><span>الافتراضي لكل المشاوير</span></div><svg class="ic" style="width:16px;height:16px;color:var(--ok)"><use href="#i-check"/></svg></div>
+          <div class="lrow" onclick="toast('فودافون كاش')"><div class="li"><svg class="ic"><use href="#i-phone"/></svg></div><div class="lm"><b>فودافون كاش</b><span dir="ltr" style="unicode-bidi:isolate">0101 146 5578</span></div><svg class="ic lc" style="width:16px;height:16px"><use href="#i-back"/></svg></div>
+          <div class="lrow" onclick="toast('البطاقة البنكية')"><div class="li"><svg class="ic"><use href="#i-card"/></svg></div><div class="lm"><b>بطاقة بنكية</b><span>•••• 4821</span></div><svg class="ic lc" style="width:16px;height:16px"><use href="#i-back"/></svg></div>
+        </div>
+        <div class="sec"><b>آخر الحركات</b><span>هذا الشهر</span></div>
+        <div class="card" style="padding:4px 15px" id="walletList"></div>
+      </div>
+    </section>
+
+    <!-- ACCOUNT -->
+    <section class="screen" id="scr-account">
+      <div class="hdr">
+        <div class="hi"><span>بياناتك وإعداداتك</span><b>حسابي</b></div>
+        <button class="rnd" onclick="toast('تعديل البيانات')"><svg class="ic"><use href="#i-edit"/></svg></button>
+      </div>
+      <div class="scroll" style="padding-top:8px">
+        <div class="card" style="display:flex;align-items:center;gap:13px">
+          <div class="avatar f" style="width:56px;height:56px;font-size:18px">م</div>
+          <div style="flex:1">
+            <b style="font-size:16px;font-weight:600">محمد سعد</b>
+            <div class="muted" style="margin-top:2px"><span dir="ltr" style="unicode-bidi:isolate">0101 146 5578</span> · الصف</div>
+            <div style="display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;color:var(--teal);background:var(--teal-soft);padding:3px 8px;border-radius:7px">
+              <svg class="ic" style="width:12px;height:12px"><use href="#i-shield"/></svg> حساب موثّق
+            </div>
+          </div>
+        </div>
+        <div class="card" style="padding:4px 15px;margin-top:10px">
+          <div class="lrow" onclick="go('captain')">
+            <div class="li" style="background:var(--flame-soft);color:var(--flame)"><svg class="ic"><use href="#i-car"/></svg></div>
+            <div class="lm"><b>وضع الكابتن</b><span>استقبل طلبات المشاوير واكسب</span></div>
+            <div class="switch" id="capSwitch"><i></i></div>
+          </div>
+          <div class="lrow" onclick="toast('العناوين المحفوظة')"><div class="li"><svg class="ic"><use href="#i-pin"/></svg></div><div class="lm"><b>العناوين المحفوظة</b><span>البيت · الشغل · النادي</span></div><svg class="ic lc" style="width:16px;height:16px"><use href="#i-back"/></svg></div>
+          <div class="lrow" onclick="go('wallet')"><div class="li"><svg class="ic"><use href="#i-wallet"/></svg></div><div class="lm"><b>المحفظة وطرق الدفع</b><span>345 ج متاح</span></div><svg class="ic lc" style="width:16px;height:16px"><use href="#i-back"/></svg></div>
+          <div class="lrow" onclick="toast('الإشعارات مفتوحة')"><div class="li"><svg class="ic"><use href="#i-bell"/></svg></div><div class="lm"><b>الإشعارات</b><span>مفتوحة</span></div><svg class="ic lc" style="width:16px;height:16px"><use href="#i-back"/></svg></div>
+        </div>
+        <div class="card" style="padding:4px 15px;margin-top:10px">
+          <div class="lrow" onclick="toast('مركز المساعدة')"><div class="li"><svg class="ic"><use href="#i-help"/></svg></div><div class="lm"><b>المساعدة والدعم</b><span>شكوى · استرجاع · سؤال</span></div><svg class="ic lc" style="width:16px;height:16px"><use href="#i-back"/></svg></div>
+          <div class="lrow" onclick="toast('الأمان ومشاركة الرحلة')"><div class="li"><svg class="ic"><use href="#i-shield"/></svg></div><div class="lm"><b>الأمان في المشوار</b><span>مشاركة الرحلة · كود الصعود</span></div><svg class="ic lc" style="width:16px;height:16px"><use href="#i-back"/></svg></div>
+          <div class="lrow" onclick="toast('نسخة تجريبية · 1.0')"><div class="li"><svg class="ic"><use href="#i-info"/></svg></div><div class="lm"><b>عن التطبيق</b><span>نسخة تجريبية · 1.0</span></div><svg class="ic lc" style="width:16px;height:16px"><use href="#i-back"/></svg></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAPTAIN INCOMING -->
+    <section class="screen dark" id="scr-captain">
+      <div class="map" id="map-cap"></div>
+      <div class="capbar">
+        <div class="cappill"><span class="live"></span> أونلاين · بتستقبل طلبات</div>
+        <div style="flex:1"></div>
+        <button class="cappill" style="padding:10px" onclick="go('account')"><svg class="ic" style="width:16px;height:16px"><use href="#i-x"/></svg></button>
+      </div>
+      <div style="flex:1"></div>
+      <div class="darksheet">
+        <div class="grab"></div>
+        <div class="row" style="align-items:center">
+          <div class="count">
+            <svg viewBox="0 0 62 62" fill="none"><circle cx="31" cy="31" r="27" stroke="rgba(255,255,255,.12)" stroke-width="5"/><circle id="capRing" cx="31" cy="31" r="27" stroke="#FF4D2D" stroke-width="5" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="0"/></svg>
+            <b id="capCount">15</b>
+          </div>
+          <div style="flex:1;min-width:0">
+            <b style="font-size:16.5px;font-weight:600">طلب مشوار جديد</b>
+            <div style="font-size:11.5px;color:#9A8F85;margin-top:3px" id="capReqLine">توك توك · سوق الصف الحضاري ← الجزيرة الشقراء</div>
+          </div>
+        </div>
+        <div class="stats" style="margin-top:14px">
+          <div class="stat"><b id="capToPick">700 م</b><span>بعيد عنك</span></div>
+          <div class="stat"><b id="capKm">6.2 كم</b><span>طول المشوار</span></div>
+          <div class="stat"><b id="capFare">27 ج</b><span>السعر</span></div>
+        </div>
+        <div class="row" style="margin-top:12px;gap:10px;align-items:center">
+          <div class="avatar" style="width:42px;height:42px;font-size:14px">م</div>
+          <div style="flex:1"><b style="font-size:13.5px;font-weight:500">محمد سعد</b><div style="font-size:11px;color:#9A8F85">تقييم 4.8 · كاش</div></div>
+          <button class="rbtn" onclick="toast('اتصال بالراكب')"><svg class="ic"><use href="#i-phone"/></svg></button>
+        </div>
+        <div class="row" style="margin-top:14px;gap:9px">
+          <button class="btn ghost sm" style="flex:1;border-color:#3B342E;color:#C9BFB4" onclick="declineReq()">رفض</button>
+          <button class="btn sm" style="flex:2" onclick="acceptReq()">قبول الطلب</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAPTAIN NAVIGATE -->
+    <section class="screen dark" id="scr-captrip">
+      <div class="map" id="map-captrip"></div>
+      <div class="nav">
+        <div class="t"><svg class="ic"><use href="#i-turn"/></svg></div>
+        <div style="flex:1"><b id="navMain">لف يمين بعد 200 متر</b><span id="navSub">شارع المستشفى · 1.4 كم</span></div>
+      </div>
+      <div style="flex:1"></div>
+      <div class="darksheet">
+        <div class="grab"></div>
+        <div class="row">
+          <div class="avatar" style="width:44px;height:44px;font-size:14px">م</div>
+          <div style="flex:1"><b style="font-size:14.5px;font-weight:600">محمد سعد</b><div style="font-size:11px;color:#9A8F85" id="capStage">في الطريق للعميل</div></div>
+          <button class="rbtn" onclick="toast('اتصال بالراكب')"><svg class="ic"><use href="#i-phone"/></svg></button>
+          <button class="rbtn" onclick="toast('شات مع الراكب')"><svg class="ic"><use href="#i-msg"/></svg></button>
+        </div>
+        <div class="hr"></div>
+        <div class="earn"><div><span>صافي المشوار</span><div><b id="capNet">24</b> <span>ج</span></div></div><svg class="ic" style="width:22px;height:22px;color:#3DDC97"><use href="#i-wallet"/></svg></div>
+        <button class="btn wide" style="margin-top:12px" id="capAction" onclick="capNext()">وصلت للعميل</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab on" data-tab="home" onclick="go('home')"><svg class="ic"><use href="#i-home"/></svg><span class="tl">الرئيسية</span></button>
+    <button class="tab" data-tab="history" onclick="go('history')"><svg class="ic"><use href="#i-clock"/></svg><span class="tl">مشاويري</span></button>
+    <button class="tab" data-tab="wallet" onclick="go('wallet')"><svg class="ic"><use href="#i-wallet"/></svg><span class="tl">المحفظة</span></button>
+    <button class="tab" data-tab="account" onclick="go('account')"><svg class="ic"><use href="#i-user"/></svg><span class="tl">حسابي</span></button>
+  </nav>
+
+  <div class="overlay" id="rateOverlay">
+    <div class="osheet">
+      <div class="grab"></div>
+      <div style="text-align:center">
+        <div style="width:54px;height:54px;border-radius:50%;background:var(--flame-soft);display:grid;place-items:center;margin:0 auto 10px">
+          <svg class="ic" style="width:26px;height:26px;color:var(--flame)"><use href="#i-check"/></svg>
+        </div>
+        <div class="h1">وصلت بالسلامة</div>
+        <div class="muted" style="margin-top:4px">المشوار خلص · <span id="rateFare">27 ج</span> كاش</div>
+      </div>
+      <div class="stars" id="rateStars">
+        <button data-v="1"><svg class="ic"><use href="#i-star"/></svg></button>
+        <button data-v="2"><svg class="ic"><use href="#i-star"/></svg></button>
+        <button data-v="3"><svg class="ic"><use href="#i-star"/></svg></button>
+        <button data-v="4"><svg class="ic"><use href="#i-star"/></svg></button>
+        <button data-v="5"><svg class="ic"><use href="#i-star"/></svg></button>
+      </div>
+      <div class="chips" style="justify-content:center;margin:6px 0 4px">
+        <button class="chip">كابتن محترم</button><button class="chip">وصل بسرعة</button><button class="chip">العربية نظيفة</button>
+      </div>
+      <button class="btn wide" style="margin-top:14px" onclick="closeRate()">تم · قيّم المشوار</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="homebar"></div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+.tab svg.ic{width:22px;height:22px}
+</style>
+<script>
+/* =========================================================
+   وصّلني — واجهة تطبيق المشاوير (نسخة تجريبية)
+   خريطة حقيقية (OpenStreetMap) + مسارات حقيقية (OSRM)
+   ========================================================= */
+const CFG = { center:[29.5753,31.2867], zoom:14 };
+
+const PLACES = [
+  { n:'سوق الصف الحضاري',      a:'الصف البلد',        lat:29.57534, lng:31.28672, k:'city', ic:'cart' },
+  { n:'مستشفى الصف المركزي',   a:'شارع المستشفى، الصف', lat:29.58344, lng:31.28467, k:'city', ic:'hospital' },
+  { n:'موقف سيارات الصف',      a:'الصف البلد',        lat:29.58533, lng:31.28585, k:'city', ic:'train' },
+  { n:'مركز شرطة الصف',        a:'الصف',              lat:29.57477, lng:31.28245, k:'city', ic:'bank' },
+  { n:'محكمة الصف الابتدائية',  a:'الصف',              lat:29.57601, lng:31.28340, k:'city', ic:'bank' },
+  { n:'نادي الصف الرياضي',     a:'الصف',              lat:29.57923, lng:31.28932, k:'city', ic:'gym' },
+  { n:'مسجد الجهاد',           a:'الصف',              lat:29.57628, lng:31.29429, k:'city', ic:'moon' },
+  { n:'مرور الصف',             a:'طريق الصف',         lat:29.57584, lng:31.31669, k:'city', ic:'bank' },
+  { n:'الشوبك الشرقي',         a:'مركز الصف',         lat:29.74893, lng:31.28043, k:'village', ic:'house' },
+  { n:'عرب الحصار',            a:'مركز الصف',         lat:29.60859, lng:31.31699, k:'village', ic:'house' },
+  { n:'الأقواز',               a:'مركز الصف',         lat:29.61898, lng:31.29105, k:'village', ic:'house' },
+  { n:'الفهميين',              a:'مركز الصف',         lat:29.59627, lng:31.28875, k:'village', ic:'house' },
+  { n:'غمازة الكبرى',          a:'مركز الصف',         lat:29.70856, lng:31.29940, k:'village', ic:'house' },
+  { n:'الأخصاص',               a:'مركز الصف',         lat:29.70221, lng:31.28810, k:'village', ic:'house' },
+  { n:'نزلة عليان',            a:'مركز الصف',         lat:29.67641, lng:31.30271, k:'village', ic:'house' },
+  { n:'المنيا',                a:'مركز الصف',         lat:29.74325, lng:31.29765, k:'village', ic:'house' },
+  { n:'الجزيرة الشقراء',       a:'مركز الصف',         lat:29.59334, lng:31.27533, k:'village', ic:'house' },
+  { n:'اسكر',                  a:'مركز الصف',         lat:29.53103, lng:31.29166, k:'village', ic:'house' },
+  { n:'الودي',                 a:'مركز الصف',         lat:29.52119, lng:31.27421, k:'village', ic:'house' },
+  { n:'الديسمي',               a:'مركز الصف',         lat:29.49361, lng:31.27498, k:'village', ic:'house' },
+  { n:'محطة مترو حلوان',       a:'حلوان',             lat:29.84898, lng:31.33423, k:'out', ic:'train' },
+  { n:'المعادي / كورنيش النيل', a:'القاهرة',           lat:29.95951, lng:31.25893, k:'out', ic:'pin' },
+  { n:'محطة مترو المنيب',      a:'الجيزة',            lat:29.98118, lng:31.21237, k:'out', ic:'train' }
+];
+
+const VEHICLES = [
+  { id:'moto',   name:'موتوسيكل',   ic:'moto',   base:8,  perKm:2.2, min:10, eta:'2–4 دقايق', desc:'أسرع وأرخص لشخص واحد' },
+  { id:'tuktuk', name:'توك توك',    ic:'tuktuk', base:10, perKm:2.6, min:12, eta:'3–6 دقايق', desc:'الأشهر جوه الصف والقرى' },
+  { id:'car',    name:'ملاكي',      ic:'car',    base:18, perKm:4.5, min:25, eta:'5–9 دقايق', desc:'عربية ملاكي للسفر والشنط' },
+  { id:'carAc',  name:'ملاكي مكيف', ic:'car',    base:24, perKm:5.5, min:35, eta:'6–12 دقيقة', desc:'مكيف ومناسب للمشاوير الطويلة' }
+];
+
+const DRIVERS = [
+  { name:'أحمد شعبان',  ini:'أح', rating:'4.9', plate:'٢٧٤٥ · ص ع', car:'توك توك أحمر' },
+  { name:'مصطفى كامل',  ini:'مص', rating:'4.8', plate:'١٩٣٢ · ص ع', car:'توك توك أزرق' },
+  { name:'سيد عبد الله', ini:'سع', rating:'5.0', plate:'٦٥٧٨ · ص ع', car:'توك توك أخضر' }
+];
+
+const HIST = [
+  { d:'النهاردة · 6:40 م', from:'سوق الصف الحضاري', to:'نادي الصف الرياضي', v:'tuktuk', price:18, st:'مكتمل', min:9 },
+  { d:'النهاردة · 8:15 ص', from:'الصف البلد', to:'مستشفى الصف المركزي', v:'moto', price:14, st:'مكتمل', min:6 },
+  { d:'امبارح · 5:05 م', from:'سوق الصف الحضاري', to:'محطة مترو حلوان', v:'carAc', price:65, st:'مكتمل', min:38 },
+  { d:'امبارح · 9:30 ص', from:'الصف البلد', to:'الجزيرة الشقراء', v:'tuktuk', price:22, st:'مكتمل', min:14 },
+  { d:'الأحد · 7:20 م', from:'مستشفى الصف المركزي', to:'الصف البلد', v:'tuktuk', price:16, st:'ملغي', min:0 },
+  { d:'السبت · 2:10 م', from:'الصف البلد', to:'الفهميين', v:'car', price:38, st:'مكتمل', min:21 }
+];
+
+const TRANS = [
+  { t:'مشوار · نادي الصف الرياضي', d:'النهاردة 6:40 م', v:-18, ic:'tuktuk' },
+  { t:'شحن من فودافون كاش', d:'امبارح 9:12 م', v:200, ic:'phone' },
+  { t:'مشوار · مترو حلوان', d:'امبارح 5:05 م', v:-65, ic:'car' },
+  { t:'مشوار · الجزيرة الشقراء', d:'امبارح 9:30 ص', v:-22, ic:'tuktuk' },
+  { t:'كاش باك مشاوير الأسبوع', d:'الأحد 10:00 م', v:15, ic:'gift' }
+];
+
+const S = { from:PLACES[0], to:null, pick:'to', vehicle:'tuktuk', km:0, mins:0, coords:null, price:0, driver:DRIVERS[0], wallet:345 };
+const M = {};
+const $ = id => document.getElementById(id);
+const ic = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
+const money = n => Math.round(n) + ' ج';
+const haversine = (a,b) => { const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180;
+  const s=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s)); };
+const priceFor = (v,km) => Math.max(v.min, Math.round(v.base + v.perKm*Math.max(km,.5)));
+const veh = id => VEHICLES.find(v=>v.id===id) || VEHICLES[1];
+let toastT;
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2200); }
+
+/* ---------- maps ---------- */
+const MAP_EL = { home:'map-home', select:'map-select', search:'map-search', trip:'map-trip', cap:'map-cap', captrip:'map-captrip' };
+function mapFor(key){
+  if (M[key]) return M[key];
+  const elId = MAP_EL[key];
+  const map = L.map(elId, { zoomControl:false, attributionControl:true, dragging:true, scrollWheelZoom:false })
+    .setView(CFG.center, CFG.zoom);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom:19, attribution:'&copy; OpenStreetMap'
+  }).addTo(map);
+  M[key] = { map, route:null, a:null, b:null, car:null };
+  return M[key];
+}
+const iconMe   = () => L.divIcon({ className:'', html:'<div class="pin-me"></div>', iconSize:[18,18], iconAnchor:[9,9] });
+const iconDest = () => L.divIcon({ className:'', html:'<div class="pin-dest"></div>', iconSize:[22,22], iconAnchor:[11,11] });
+const iconCar  = (cls) => L.divIcon({ className:'', html:`<div class="pin-car ${cls||''}">${ic('tuktuk')}</div>`, iconSize:[42,42], iconAnchor:[21,21] });
+
+function drawOn(key, from, to, coords, opts={}){
+  const m = mapFor(key).map, st = M[key];
+  m.invalidateSize();
+  if (st.route){ m.removeLayer(st.route); st.route=null; }
+  if (st.a){ m.removeLayer(st.a); st.a=null; }
+  if (st.b){ m.removeLayer(st.b); st.b=null; }
+  if (st.car){ m.removeLayer(st.car); st.car=null; }
+  st.a = L.marker([from.lat,from.lng],{icon:iconMe(),zIndexOffset:500}).addTo(m);
+  if (to) st.b = L.marker([to.lat,to.lng],{icon:iconDest(),zIndexOffset:400}).addTo(m);
+  if (coords && coords.length){
+    st.route = L.polyline(coords,{color:'#FF4D2D',weight:5,opacity:.95,lineCap:'round',lineJoin:'round'}).addTo(m);
+    const pb = (opts.padB||40), pt = (opts.padT||40);
+    m.fitBounds(st.route.getBounds(),{paddingTopLeft:[40,pt],paddingBottomRight:[40,pb],maxZoom:15});
+  } else if (to){
+    m.fitBounds([[from.lat,from.lng],[to.lat,to.lng]],{padding:[50,50],maxZoom:15});
+  } else {
+    m.setView([from.lat,from.lng], 15);
+  }
+  return st;
+}
+function carOn(key, coords, t){
+  const st = M[key]; if (!st || !coords || !coords.length) return;
+  if (!st.car) st.car = L.marker(coords[0],{icon:iconCar(),zIndexOffset:600}).addTo(st.map);
+  const i = Math.min(coords.length-1, Math.max(0, Math.round(t*(coords.length-1))));
+  st.car.setLatLng(coords[i]);
+}
+
+/* ---------- routing ---------- */
+async function getRoute(from,to){
+  const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
+  try{
+    const r = await fetch(url); const j = await r.json();
+    const rt = j.routes && j.routes[0];
+    if (!rt) throw 0;
+    return { km: rt.distance/1000, mins: rt.duration/60, coords: rt.geometry.coordinates.map(c=>[c[1],c[0]]) };
+  } catch(e){
+    const km = haversine(from,to)*1.35;
+    return { km, mins: km/26*60, coords:[[from.lat,from.lng],[to.lat,to.lng]] };
+  }
+}
+
+/* ---------- navigation between screens ---------- */
+const TAB_SCREENS = ['home','history','wallet','account'];
+const DARK_SB = ['search'];
+let current = 'home';
+function go(name, skipHash){
+  current = name;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el = $('scr-'+name); if (el) el.classList.add('active');
+  $('tabbar').classList.toggle('on', TAB_SCREENS.includes(name));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.tab===name));
+  $('device').classList.toggle('dark-sb', DARK_SB.includes(name));
+  if (!skipHash) history.replaceState(null,'','#'+name);
+  setTimeout(()=>{ Object.keys(M).forEach(k=>M[k].map.invalidateSize()); }, 60);
+  if (name==='home') setTimeout(homeMap, 80);
+  if (name==='select') setTimeout(()=>{ drawOn('select',S.from,S.to,S.coords); }, 80);
+  if (name==='search') setTimeout(()=>{ drawOn('search',S.from,S.to,S.coords); }, 80);
+  if (name==='trip') setTimeout(()=>{ drawOn('trip',S.from,S.to,S.coords,{padB:250}); }, 80);
+  if (name==='captain') setTimeout(capMap, 80);
+  if (name==='captrip') setTimeout(capTripMap, 80);
+}
+function homeMap(){ const st = drawOn('home', S.from, null, null); st.map.setView([S.from.lat,S.from.lng],15); }
+
+/* ---------- home ---------- */
+function renderHome(){
+  $('hFrom').textContent = S.from.n;
+  $('homeTypes').innerHTML = VEHICLES.map(v=>{
+    const p = priceFor(v, 4.5);
+    return `<button class="vcard ${v.id===S.vehicle?'on':''}" onclick="pickType('${v.id}')">
+      <div class="vic">${ic(v.ic)}</div>
+      <b>${v.name}</b>
+      <div class="p"><span>من</span><b>${p}</b><span>ج</span></div>
+      <div class="eta">${v.eta}</div>
+    </button>`;
+  }).join('');
+  const tiles = [
+    {n:'البيت', s:'سوق الصف الحضاري', p:PLACES[0], i:'house'},
+    {n:'الشغل', s:'شارع المستشفى', p:PLACES[1], i:'briefcase'},
+    {n:'النادي', s:'نادي الصف الرياضي', p:PLACES[5], i:'gym'},
+    {n:'المستشفى', s:'الصف المركزي', p:PLACES[1], i:'hospital'},
+    {n:'حلوان', s:'محطة المترو', p:PLACES[20], i:'train'},
+    {n:'السوق', s:'سوق الصف الحضاري', p:PLACES[0], i:'cart'}
+  ];
+  $('homeTiles').innerHTML = tiles.map(t=>`<button class="tile" onclick="quickGo(${PLACES.indexOf(t.p)})">
+    <div class="ti">${ic(t.i)}</div><div><b>${t.n}</b><span>${t.s}</span></div></button>`).join('');
+}
+function pickType(id){ S.vehicle = id; renderHome(); }
+function quickGo(i){ S.to = PLACES[i]; afterPick(); }
+
+/* ---------- places ---------- */
+let chip = 'all';
+function openPlaces(which){
+  S.pick = which;
+  $('plTitle').textContent = which==='to' ? 'رايح فين؟' : 'تستلم منين؟';
+  $('plInput').value = ''; chip='all';
+  renderChips(); renderPlaces(); go('places');
+}
+function renderChips(){
+  const cats = [['all','الكل'],['city','جوه الصف'],['village','القرى'],['out','بره المركز']];
+  $('plChips').innerHTML = cats.map(([k,l])=>`<button class="chip ${chip===k?'on':''}" onclick="setChip('${k}')">${l}</button>`).join('')
+    + `<button class="chip" onclick="toast('الخريطة هتفتح للاختيار')">${ic('pin')} من الخريطة</button>`;
+}
+function setChip(k){ chip=k; renderChips(); renderPlaces(); }
+function renderPlaces(){
+  const q = ($('plInput').value||'').trim();
+  const list = PLACES.filter(p => (chip==='all'||p.k===chip) && (!q || p.n.includes(q) || p.a.includes(q)));
+  $('plList').innerHTML = list.length ? list.map(p=>{
+    const d = haversine(S.from,p);
+    return `<button class="prow" onclick="pickPlace(${PLACES.indexOf(p)})">
+      <div class="pi">${ic(p.ic)}</div>
+      <div class="pm"><b>${p.n}</b><span>${p.a}</span></div>
+      <div class="pd">${d<1?Math.round(d*1000)+' م':d.toFixed(1)+' كم'}</div>
+    </button>`;
+  }).join('') : `<div style="text-align:center;padding:30px 0;color:var(--muted);font-size:12.5px">مفيش مكان بالاسم ده<br><span style="font-size:11px">جرّب اسم قرية أو علامة مشهورة</span></div>`;
+}
+async function pickPlace(i){
+  const p = PLACES[i];
+  if (S.pick==='from'){ S.from = p; renderHome(); go('home'); return; }
+  S.to = p; afterPick();
+}
+async function afterPick(){
+  const r = await getRoute(S.from,S.to);
+  S.km = r.km; S.mins = r.mins; S.coords = r.coords;
+  const inCenter = S.to.k!=='out';
+  $('selSub').textContent = inCenter ? 'جوه مركز الصف' : 'مشوار بره المركز';
+  $('selFrom').textContent = S.from.n;
+  $('selTo').textContent = S.to.n;
+  $('selKm').textContent = S.km.toFixed(1)+' كم';
+  $('selMin').textContent = '~'+Math.round(S.mins)+' دقيقة';
+  renderTypes(); go('select');
+}
+function renderTypes(){
+  $('selTypes').innerHTML = VEHICLES.map(v=>{
+    const p = priceFor(v,S.km);
+    return `<button class="vrow ${v.id===S.vehicle?'on':''}" onclick="pickRow('${v.id}')">
+      <div class="vic">${ic(v.ic)}</div>
+      <div class="vm"><b>${v.name}</b><span>${v.desc}</span></div>
+      <div class="vp"><b>${p} ج</b><span>${v.eta}</span></div>
+      <div class="tick">${ic('check')}</div>
+    </button>`;
+  }).join('');
+  const v = veh(S.vehicle); S.price = priceFor(v,S.km);
+  $('selCta').textContent = `اطلب ${v.name} · ${S.price} ج`;
+}
+function pickRow(id){ S.vehicle = id; renderTypes(); }
+
+/* ---------- request flow ---------- */
+let searchTimer, searchProg;
+function requestRide(){
+  const v = veh(S.vehicle);
+  $('searchSub').textContent = `${v.name} · ${S.price} ج · ${S.from.n}`;
+  $('nearCaps').innerHTML = DRIVERS.map((d,i)=>`<div style="flex:1;display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:13px;padding:7px 9px">
+      <div class="avatar" style="width:26px;height:26px;font-size:10px">${d.ini}</div>
+      <div style="min-width:0"><div style="font-size:10.5px;font-weight:500">${d.name.split(' ')[0]}</div><div style="font-size:9px;color:#9A8F85">${(i+1)*250} م</div></div>
+    </div>`).join('');
+  go('search');
+  $('searchBar').style.width = '0%';
+  let p = 0;
+  clearInterval(searchProg);
+  searchProg = setInterval(()=>{ p = Math.min(94, p + 7); $('searchBar').style.width = p+'%'; }, 260);
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(startTrip, 5200);
+}
+function cancelSearch(){
+  clearTimeout(searchTimer); clearInterval(searchProg);
+  go('select'); toast('تم إلغاء الطلب');
+}
+function startTrip(){
+  clearTimeout(searchTimer); clearInterval(searchProg);
+  $('searchBar').style.width = '100%';
+  S.driver = DRIVERS[Math.floor(Math.random()*DRIVERS.length)];
+  $('drvName').textContent = S.driver.name;
+  $('drvAv').textContent = S.driver.ini;
+  $('drvPlate').textContent = S.driver.plate;
+  $('drvCar').textContent = S.driver.car;
+  $('tripPrice').textContent = S.price + ' ج';
+  $('tripEta').textContent = 'الكابتن جاي في ' + (2+Math.floor(Math.random()*3)) + ' دقايق';
+  const pin = String(1000+Math.floor(Math.random()*8999)).split('');
+  $('tripPin').innerHTML = pin.map(d=>`<span>${d}</span>`).join('');
+  go('trip');
+  animateCar();
+}
+let carRaf;
+function animateCar(){
+  cancelAnimationFrame(carRaf);
+  let t = .18;
+  const step = () => {
+    t += .0016; if (t>1) t = .1;
+    carOn('trip', S.coords, t);
+    carRaf = requestAnimationFrame(step);
+  };
+  step();
+}
+function finishTrip(){
+  cancelAnimationFrame(carRaf);
+  $('rateFare').textContent = S.price + ' ج';
+  $('rateOverlay').classList.add('on');
+  HIST.unshift({ d:'النهاردة · دلوقتي', from:S.from.n, to:S.to.n, v:S.vehicle, price:S.price, st:'مكتمل', min:Math.round(S.mins) });
+  renderHistory();
+}
+function closeRate(){
+  $('rateOverlay').classList.remove('on');
+  S.to = null; S.coords = null;
+  go('home'); toast('تم · شكرًا على تقييمك');
+}
+
+/* ---------- history / wallet ---------- */
+function renderHistory(){
+  $('histCount').textContent = HIST.length + ' مشوار';
+  $('stTrips').textContent = 33 + HIST.filter(h=>h.d.includes('دلوقتي')).length;
+  $('histList').innerHTML = HIST.map(h=>{
+    const v = veh(h.v);
+    const bad = h.st==='مكتمل' ? '<span class="badge">مكتمل</span>' : '<span class="badge c">ملغي</span>';
+    return `<div class="trip">
+      <div class="tt"><span class="d">${h.d}</span>${bad}</div>
+      <div class="tl"><span class="dd" style="background:#2F6BFF"></span>${h.from}<span class="ar">←</span><span class="dd" style="background:var(--flame)"></span>${h.to}</div>
+      <div class="tf"><div class="vi">${ic(v.ic)} ${v.name} · ${h.min} دقيقة</div><b>${money(h.price)}</b></div>
+    </div>`;
+  }).join('');
+}
+function renderWallet(){
+  $('walletAmt').textContent = S.wallet;
+  $('walletList').innerHTML = TRANS.map(t=>`<div class="lrow">
+      <div class="li">${ic(t.ic)}</div>
+      <div class="lm"><b>${t.t}</b><span>${t.d}</span></div>
+      <div style="font-size:13px;font-weight:600;color:${t.v>0?'var(--ok)':'var(--ink)'}"><span dir="ltr" style="unicode-bidi:isolate">${t.v>0?'+':''}${t.v}</span> ج</div>
+    </div>`).join('');
+}
+function topUp(){ S.wallet += 100; renderWallet(); toast('تم شحن 100 ج من فودافون كاش'); }
+
+/* ---------- captain ---------- */
+let capT, capLeft = 15;
+const CAP_TO = PLACES[16];
+function capMap(){
+  drawOn('cap', PLACES[0], CAP_TO, null);
+  getRoute(PLACES[0], CAP_TO).then(r=>{
+    drawOn('cap', PLACES[0], CAP_TO, r.coords, {padB:330});
+    $('capReqLine').textContent = 'توك توك · ' + PLACES[0].n + ' ← ' + CAP_TO.n;
+    $('capKm').textContent = r.km.toFixed(1)+' كم';
+    $('capFare').textContent = priceFor(veh('tuktuk'), r.km)+' ج';
+    S.capCoords = r.coords; S.capKm = r.km; S.capPrice = priceFor(veh('tuktuk'), r.km);
+    $('capNet').textContent = Math.round(S.capPrice*0.9);
+  });
+  capLeft = 15; $('capCount').textContent = capLeft;
+  const ring = $('capRing'); const C = 169.6;
+  clearInterval(capT);
+  capT = setInterval(()=>{
+    capLeft--; if (capLeft<0){ clearInterval(capT); return; }
+    $('capCount').textContent = capLeft;
+    ring.setAttribute('stroke-dashoffset', String(C*(1-capLeft/15)));
+  }, 1000);
+}
+async function acceptReq(){
+  clearInterval(capT);
+  const r = await getRoute(PLACES[0], CAP_TO);
+  S.capCoords = r.coords; S.capKm = r.km; S.capPrice = priceFor(veh('tuktuk'), r.km);
+  $('capNet').textContent = Math.round(S.capPrice*0.9);
+  go('captrip');
+}
+function declineReq(){ clearInterval(capT); go('account'); toast('تم رفض الطلب'); }
+let capStage = 0;
+function capNext(){
+  if (capStage===0){
+    capStage = 1;
+    $('capStage').textContent = 'بدأ المشوار · في الطريق';
+    $('navMain').textContent = 'كمّل 3.2 كم على الطريق الزراعي';
+    $('navSub').textContent = 'بعدها لف شمال ناحية المستشفى';
+    $('capAction').textContent = 'أنهيت المشوار';
+    capTripMap();
+    toast('بدأ المشوار · السعر ' + S.capPrice + ' ج');
+  } else if (capStage===1){
+    capStage = 0;
+    toast('خلص المشوار · صافي ' + Math.round(S.capPrice*0.9) + ' ج');
+    go('captain');
+  }
+}
+function capTripMap(){
+  const st = drawOn('captrip', PLACES[0], CAP_TO, S.capCoords, {padB:320, padT:150});
+  setTimeout(()=>carOn('captrip', S.capCoords, capStage===0?.35:.72), 120);
+}
+
+/* ---------- boot / deep links ---------- */
+async function fillRoute(){
+  const r = await getRoute(S.from,S.to);
+  S.km=r.km; S.mins=r.mins; S.coords=r.coords;
+  $('selSub').textContent = S.to.k==='out' ? 'مشوار بره المركز' : 'جوه مركز الصف';
+  $('selFrom').textContent=S.from.n; $('selTo').textContent=S.to.n;
+  $('selKm').textContent=S.km.toFixed(1)+' كم'; $('selMin').textContent='~'+Math.round(S.mins)+' دقيقة';
+  renderTypes();
+}
+function setDriver(){
+  S.driver = DRIVERS[0];
+  $('drvName').textContent=S.driver.name; $('drvAv').textContent=S.driver.ini;
+  $('drvPlate').textContent=S.driver.plate; $('drvCar').textContent=S.driver.car;
+  $('tripPrice').textContent=S.price+' ج'; $('tripEta').textContent='الكابتن جاي في 3 دقايق';
+}
+async function showScreen(h){
+  if (['home','history','wallet','account'].includes(h)){ go(h); return; }
+  if (h==='places'){ openPlaces('to'); return; }
+  if (h==='captain'){ go('captain'); return; }
+  if (!S.to) S.to = PLACES[16];
+  if (!S.coords) await fillRoute();
+  if (h==='select') go('select');
+  else if (h==='search') requestRide();
+  else if (h==='trip'){ setDriver(); go('trip'); setTimeout(()=>carOn('trip',S.coords,.38),450); }
+  else if (h==='captrip'){ acceptReq(); }
+  else go('home');
+}
+function boot(){
+  renderHome(); renderHistory(); renderWallet();
+  $('rateStars').querySelectorAll('button').forEach(b=>{
+    b.onclick = ()=>{ const v=+b.dataset.v;
+      $('rateStars').querySelectorAll('button').forEach(x=>x.classList.toggle('on', +x.dataset.v<=v)); };
+  });
+  const h = (location.hash||'').replace('#','') || 'home';
+  showScreen(h);
+}
+window.addEventListener('load', boot);
+window.addEventListener('hashchange', ()=>{ const h=(location.hash||'').replace('#',''); if (h && h!==current) showScreen(h); });
+</script>
+</body>
+</html>
